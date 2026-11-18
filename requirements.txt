@@ -1,0 +1,11 @@
+# Đã chạy thử với Python 3.10.11 trên Windows 11 (CPU, không cần GPU)
+# Cài đặt:  pip install -r requirements.txt
+
+# Lấy bản PyTorch chỉ-CPU (nhẹ hơn nhiều so với bản có CUDA)
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+numpy==2.2.6
+pandas==2.3.3
+scikit-learn==1.7.2
+matplotlib==3.10.9
+torch==2.14.1

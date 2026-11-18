@@ -1,0 +1,35 @@
+\section{Giới thiệu bài toán}
+
+\subsection{Bối cảnh}
+Sinh viên bỏ học giữa chừng gây lãng phí cho cả gia đình lẫn nhà trường. Nếu phát hiện \emph{sớm} những sinh viên có nguy cơ, nhà trường có thể hỗ trợ kịp thời, ví dụ tư vấn học tập hoặc xét học bổng. Nhóm em chọn đề tài này vì đây là một bài toán thực tế, gần gũi với chính sinh viên, và có sẵn dữ liệu công khai để thử nghiệm.
+
+\subsection{Phát biểu bài toán}
+\begin{center}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, minimum height=1.3cm, fill=#1},
+  box/.default=gray!10, >=Stealth, thick]
+  \node[box=blue!8, text width=5.4cm] (x) {\textbf{Đầu vào}\\34 thông tin của 1 sinh viên\\\small(lý lịch, tài chính, kết quả HK1 \& HK2)};
+  \node[box=orange!15, right=1cm of x, text width=2.4cm] (m) {\textbf{Mô hình}\\MLP / RF};
+  \node[box=green!12, right=1cm of m, text width=2.8cm] (y) {\textbf{Đầu ra} (1 trong 3)\\\Dropout\\\Enrolled\\\Graduate};
+  \draw[->] (x) -- (m); \draw[->] (m) -- (y);
+\end{tikzpicture}
+\end{adjustbox}
+\end{center}
+
+Đây là bài toán \textbf{phân loại có giám sát, 3 lớp}:
+\begin{itemize}[nosep]
+  \item \Dropout: sinh viên bỏ học.
+  \item \Enrolled: sinh viên vẫn đang học khi thời gian đào tạo chuẩn đã hết (chưa tốt nghiệp đúng hạn).
+  \item \Graduate: sinh viên tốt nghiệp.
+\end{itemize}
+
+\textbf{Lưu ý:} dữ liệu có kết quả học kỳ 1 và 2, nên mô hình của nhóm dự đoán \emph{sau khi sinh viên học xong năm nhất}, chứ không phải ngay lúc nhập học.
+
+\subsection{Mục tiêu}
+\begin{enumerate}[nosep]
+  \item Phân tích dữ liệu, tìm ra các thách thức và các yếu tố liên quan đến việc bỏ học.
+  \item Xây dựng 2 mô hình thuộc 2 họ khác nhau: \textbf{MLP} (mạng nơ-ron) và \textbf{Random Forest} (ensemble của cây quyết định).
+  \item Với MLP, so sánh thêm 2 bộ tối ưu (optimizer): \textbf{AdamW} và \textbf{SGD + Momentum}.
+  \item Chọn metric phù hợp, so sánh và giải thích kết quả.
+\end{enumerate}

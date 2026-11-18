@@ -1,0 +1,138 @@
+\section{Dữ liệu và tiền xử lý}
+
+\subsection{Nguồn dữ liệu}
+Nhóm dùng bộ dữ liệu \textit{Predict Students' Dropout and Academic Success}~\cite{uci_dropout} trên \textbf{UCI Machine Learning Repository}, do Viện Bách khoa Portalegre (Bồ Đào Nha) công bố, giấy phép CC~BY~4.0. Bộ dữ liệu được giới thiệu trong bài báo~\cite{martins2021early}.
+
+\begin{table}[H]
+\centering
+\caption{Tổng quan bộ dữ liệu}
+\label{tab:overview}
+\begin{tabular}{ll}
+  \toprule
+  Số mẫu (sinh viên)        & 4424 \\
+  Số đặc trưng              & 34 (+ 1 cột nhãn \texttt{Target}) \\
+  Giá trị thiếu / dòng trùng & 0 / 0 \\
+  Nhãn                      & \Graduate{} 2209 (49.9\%), \Dropout{} 1421 (32.1\%), \\
+                            & \Enrolled{} 794 (18.0\%) \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+Các đặc trưng chia làm 3 nhóm, và mỗi nhóm cần được xử lý khác nhau (\Cref{tab:features}).
+
+\begin{table}[H]
+\centering
+\caption{Ba nhóm đặc trưng}
+\label{tab:features}
+\begin{tabularx}{\linewidth}{lcX}
+  \toprule
+  \textbf{Nhóm} & \textbf{Số cột} & \textbf{Ví dụ} \\
+  \midrule
+  Phân loại (mã số, không có thứ tự) & 9 & ngành học, hình thức xét tuyển, quốc tịch, học vấn và nghề nghiệp của bố mẹ \\
+  Nhị phân (0/1) & 8 & nợ học phí, đóng học phí đúng hạn, học bổng, giới tính \\
+  Số (liên tục / đếm) & 17 & tuổi nhập học, số môn đăng ký / qua / điểm TB của HK1 và HK2, thất nghiệp, lạm phát, GDP \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Vì sao bộ dữ liệu phù hợp để áp dụng học máy}
+\begin{itemize}[nosep]
+  \item \textbf{Có nhãn sẵn}, nên đây là bài toán học có giám sát chuẩn.
+  \item \textbf{Đủ lớn để học, đủ nhỏ để thử nghiệm nhanh}: 4424 mẫu, mỗi lần train chỉ mất vài giây trên CPU.
+  \item \textbf{Đặc trưng đa dạng} (học tập, tài chính, gia đình, kinh tế vĩ mô) và \textbf{sạch} (không thiếu dữ liệu).
+  \item Việc bỏ học phụ thuộc vào \textbf{nhiều yếu tố kết hợp} với nhau, khó viết thành luật bằng tay. Đây đúng là loại bài toán mà học máy làm tốt.
+\end{itemize}
+
+\subsection{Khám phá dữ liệu}
+\paragraph{Phân bố nhãn.} Dữ liệu \textbf{mất cân bằng}: lớp \Graduate{} đông gấp 2.8 lần lớp \Enrolled{} (\Cref{fig:target}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.48\linewidth]{01_target_distribution.png}
+  \caption{Phân bố nhãn}
+  \label{fig:target}
+\end{figure}
+
+\paragraph{Kết quả học tập khác biệt rõ giữa 3 lớp.} Trung vị số môn qua ở HK2 của nhóm \Dropout{} là \textbf{0}, trong khi của nhóm \Graduate{} là 6. Sinh viên bỏ học cũng thường lớn tuổi hơn: tuổi nhập học trung bình 26.1, so với 21.8 ở nhóm tốt nghiệp (\Cref{fig:box}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{03_key_features_by_target.png}
+  \caption{Phân bố một số đặc trưng theo nhãn}
+  \label{fig:box}
+\end{figure}
+
+\paragraph{Yếu tố tài chính rất quan trọng.} \Cref{tab:binary} cho thấy sinh viên \textbf{không đóng học phí đúng hạn} có tới 86.6\% bỏ học. Ngược lại, sinh viên có học bổng chỉ 12.2\% bỏ học.
+
+\begin{table}[H]
+\centering
+\caption{Tỉ lệ \Dropout{} theo một số đặc trưng nhị phân}
+\label{tab:binary}
+\begin{tabular}{lcc}
+  \toprule
+  \textbf{Đặc trưng} & \textbf{\% Dropout khi = 0} & \textbf{\% Dropout khi = 1} \\
+  \midrule
+  Đóng học phí đúng hạn & \textbf{86.6} & 24.7 \\
+  Đang nợ (Debtor)      & 28.3 & \textbf{62.0} \\
+  Có học bổng           & 38.7 & 12.2 \\
+  Giới tính (1 = nam)   & 25.1 & 45.1 \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Đặc trưng nào liên quan nhiều nhất đến nhãn?} Nhóm đo \emph{mutual information}, một đại lượng cho biết biết giá trị của đặc trưng thì giảm được bao nhiêu độ bất định về nhãn. Bốn đặc trưng đứng đầu đều là kết quả học kỳ (\Cref{fig:mi}). Các đặc trưng như quốc tịch hay nhu cầu giáo dục đặc biệt gần như không liên quan.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\linewidth]{06_mutual_information.png}
+  \caption{Top 20 đặc trưng theo mutual information với nhãn}
+  \label{fig:mi}
+\end{figure}
+
+\subsection{Thách thức chính của dữ liệu}
+\begin{table}[H]
+\centering
+\caption{Các thách thức và cách nhóm xử lý}
+\label{tab:challenges}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{3.4cm}>{\raggedright}X>{\raggedright\arraybackslash}X}
+  \toprule
+  \textbf{Thách thức} & \textbf{Biểu hiện} & \textbf{Cách xử lý} \\
+  \midrule
+  Mất cân bằng lớp & \Enrolled{} chỉ chiếm 18\% & Trọng số lớp, dùng macro-F1 làm metric chính \\
+  Lớp \Enrolled{} mơ hồ & Sinh viên chưa có kết quả cuối cùng, sau này có thể tốt nghiệp hoặc bỏ học & Phân tích riêng (Mục~\ref{sec:discussion}) \\
+  Nhiều mã phân loại hiếm & One-hot đầy đủ ra 220 cột, 149 mã chiếm $<1\%$ & Gộp mã hiếm thành nhóm ``khác'' \\
+  Phân phối lệch & 5 cột có $|\text{skew}|>2$ (tuổi, số môn được miễn, ...) & Biến đổi $\log(1+x)$ \\
+  Đặc trưng trùng lặp & Kết quả HK1 và HK2 tương quan $r = 0.84$--$0.94$ & Giữ lại; MLP có weight decay, RF chọn đặc trưng ngẫu nhiên \\
+  Dữ liệu nhỏ & 3096 mẫu train & Dropout, weight decay, early stopping \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Tiền xử lý}
+\paragraph{Chia dữ liệu.} Nhóm chia train / validation / test = \textbf{70 / 15 / 15} (3096 / 664 / 664 mẫu). Việc chia được \emph{phân tầng} (stratified) để tỉ lệ 3 lớp ở mỗi tập giống tập gốc, với \texttt{random\_state = 42}. Cả hai mô hình dùng \textbf{đúng cùng} một cách chia này.
+\begin{itemize}[nosep]
+  \item Tập \textbf{validation} dùng để chọn mô hình: early stopping và chọn siêu tham số.
+  \item Tập \textbf{test} chỉ dùng \emph{một lần duy nhất} ở cuối để báo cáo kết quả.
+\end{itemize}
+
+\paragraph{Biến đổi đặc trưng.} Mọi bộ biến đổi chỉ được \texttt{fit} (học tham số) trên tập train, rồi áp dụng lại cho validation và test. Nếu fit trên toàn bộ dữ liệu, thông tin của tập test sẽ ``rò rỉ'' vào lúc train, làm kết quả đẹp hơn thực tế.
+
+\begin{table}[H]
+\centering
+\caption{Tiền xử lý cho từng mô hình}
+\label{tab:preprocess}
+\begin{tabularx}{\linewidth}{lXX}
+  \toprule
+  \textbf{Nhóm cột} & \textbf{MLP} & \textbf{Random Forest} \\
+  \midrule
+  9 cột phân loại & One-hot, gộp mã $<1\%$ & Giữ nguyên mã số \\
+  8 cột nhị phân  & Giữ nguyên & Giữ nguyên \\
+  5 cột lệch      & $\log(1+x)$, rồi chuẩn hóa z-score & Giữ nguyên \\
+  12 cột số còn lại & Chuẩn hóa z-score $\frac{x-\mu}{\sigma}$ & Giữ nguyên \\
+  \midrule
+  \textbf{Số chiều đầu vào} & \textbf{106} & \textbf{34} \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Vì sao RF không cần tiền xử lý?} Cây quyết định chỉ so sánh $x_j \le t$ tại mỗi nút, nên việc đổi thang đo không làm thay đổi cách chia. Mã phân loại cũng dùng trực tiếp được, vì cây có thể chia nhiều lần liên tiếp để tách riêng một mã. Còn MLP tính tổng có trọng số $\mathbf{w}^\top\mathbf{x}$, nên nếu đưa thẳng \texttt{Course = 17} vào, mô hình sẽ hiểu sai rằng ngành 17 ``lớn hơn'' ngành 1.

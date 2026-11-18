@@ -1,0 +1,155 @@
+\section{Mô hình và phương pháp}
+
+\Cref{fig:pipeline} tóm tắt toàn bộ quy trình. Hai mô hình dùng chung dữ liệu và cách chia tập, chỉ khác ở bước tiền xử lý và huấn luyện.
+
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, minimum height=1.1cm, text width=#1, fill=gray!8},
+  >=Stealth, thick]
+  \node[box=2.3cm]                (data)  at (0,0)      {\small\texttt{dataset.csv}\\\small 4424 mẫu};
+  \node[box=2.3cm]                (split) at (3.3,0)    {Chia\\70/15/15};
+  \node[box=2.6cm, fill=blue!8]   (pmlp)  at (6.9,1.2)  {One-hot, $\log$,\\chuẩn hóa};
+  \node[box=2.6cm, fill=green!10] (prf)   at (6.9,-1.2) {Giữ nguyên\\dữ liệu gốc};
+  \node[box=2.9cm, fill=blue!8]   (mlp)   at (10.6,1.2) {\textbf{MLP}\\\small early stopping};
+  \node[box=2.9cm, fill=green!10] (rf)    at (10.6,-1.2){\textbf{Random Forest}\\\small grid search};
+  \node[box=2cm, fill=orange!15]  (test)  at (14.2,0)   {Đánh giá\\trên test};
+  \draw[->] (data) -- (split);
+  \draw[->] (split.east) -- (pmlp.west); \draw[->] (split.east) -- (prf.west);
+  \draw[->] (pmlp) -- (mlp); \draw[->] (prf) -- (rf);
+  \draw[->] (mlp.east) -- (test.west); \draw[->] (rf.east) -- (test.west);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Quy trình thực nghiệm}
+\label{fig:pipeline}
+\end{figure}
+
+%======================================================================
+\subsection{Mô hình 1: Mạng nơ-ron nhiều lớp (MLP)}
+
+\paragraph{Kiến trúc.} Dữ liệu chỉ có khoảng 3 nghìn mẫu train, nên nhóm dùng mạng \textbf{nông}: 2 lớp ẩn với 64 và 32 neuron. Mạng sâu hoặc rộng hơn chỉ làm tăng overfit.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  layer/.style={draw, rounded corners, align=center, minimum height=2.2cm, text width=2.3cm, fill=#1},
+  >=Stealth, thick, node distance=0.8cm]
+  \node[layer=gray!10]   (in)  {\textbf{Đầu vào}\\106 chiều};
+  \node[layer=blue!10, right=of in]  (h1) {\textbf{Lớp ẩn 1}\\64 neuron\\\small BatchNorm\\ReLU\\Dropout 0.3};
+  \node[layer=blue!10, right=of h1]  (h2) {\textbf{Lớp ẩn 2}\\32 neuron\\\small BatchNorm\\ReLU\\Dropout 0.3};
+  \node[layer=green!12, right=of h2] (out) {\textbf{Đầu ra}\\3 neuron\\\small Softmax};
+  \draw[->] (in) -- (h1); \draw[->] (h1) -- (h2); \draw[->] (h2) -- (out);
+\end{tikzpicture}
+\caption{Kiến trúc MLP}
+\label{fig:mlp}
+\end{figure}
+
+\begin{itemize}[nosep]
+  \item \textbf{ReLU} $f(z)=\max(0,z)$ ở lớp ẩn: tính nhanh và không bị triệt tiêu gradient như sigmoid. Trọng số được khởi tạo theo He~\cite{he2015delving}, cách khởi tạo dành riêng cho ReLU.
+  \item \textbf{BatchNorm}~\cite{ioffe2015batch} chuẩn hóa đầu ra mỗi lớp, giúp mạng hội tụ nhanh và ổn định hơn.
+  \item \textbf{Dropout}~\cite{srivastava2014dropout}: khi train, mỗi neuron bị ``tắt'' ngẫu nhiên với xác suất 0.3, buộc mạng không phụ thuộc vào một vài neuron, nhờ đó giảm overfit.
+  \item \textbf{Softmax} ở lớp ra biến 3 giá trị $z_k$ thành 3 xác suất có tổng bằng 1: $p_k = e^{z_k} / \sum_j e^{z_j}$.
+\end{itemize}
+
+\paragraph{Hàm mất mát có trọng số.} Để mô hình không ``lờ'' lớp nhỏ, nhóm dùng Cross-Entropy có trọng số lớp:
+\begin{equation}
+  \mathcal{L} = -\frac{\sum_i w_{y_i}\log p_{i,y_i}}{\sum_i w_{y_i}},
+  \qquad w_c = \frac{N}{K\cdot N_c}
+  \label{eq:wce}
+\end{equation}
+trong đó $N$ là số mẫu train, $K=3$ là số lớp, $N_c$ là số mẫu của lớp $c$. Kết quả: $w_{\text{Dropout}}=1.04$, $w_{\text{Enrolled}}=1.86$, $w_{\text{Graduate}}=0.67$. Nghĩa là đoán sai một sinh viên \Enrolled{} bị ``phạt'' nặng gần gấp 3 lần đoán sai một sinh viên \Graduate.
+
+\paragraph{Hai bộ tối ưu được so sánh.} Gọi $\theta$ là trọng số, $g$ là gradient, $\eta$ là learning rate.
+\begin{itemize}[nosep]
+  \item \textbf{SGD + Momentum}~\cite{sutskever2013importance} ($\eta=10^{-2}$, $\mu=0.9$): $v \leftarrow \mu v + g,\ \ \theta \leftarrow \theta - \eta v$. Hệ số momentum giữ lại ``quán tính'' của các bước trước, giúp đi nhanh hơn theo hướng ổn định.
+  \item \textbf{AdamW}~\cite{kingma2015adam,loshchilov2019decoupled} ($\eta=10^{-3}$): lưu trung bình động của $g$ (ký hiệu $m$) và của $g^2$ (ký hiệu $s$), rồi cập nhật $\theta \leftarrow \theta - \eta\,\hat m/(\sqrt{\hat s}+\epsilon) - \eta\lambda\theta$. Mỗi trọng số có \emph{learning rate riêng}, tự điều chỉnh theo độ lớn gradient của nó.
+\end{itemize}
+Cả hai dùng weight decay $\lambda=10^{-4}$, mini-batch 64. Để so sánh công bằng, hai lần chạy dùng \textbf{cùng trọng số khởi tạo và cùng thứ tự mini-batch}.
+
+\paragraph{Điều khiển quá trình học.}
+\begin{itemize}[nosep]
+  \item \textbf{ReduceLROnPlateau}: nếu val loss không giảm sau 5 epoch thì giảm learning rate đi một nửa.
+  \item \textbf{Early stopping}: nếu val loss không giảm sau 15 epoch thì dừng, rồi lấy lại trọng số ở epoch có val loss thấp nhất.
+\end{itemize}
+
+%======================================================================
+\subsection{Mô hình 2: Random Forest}
+
+\paragraph{Ý tưởng.} Một cây quyết định đơn lẻ rất dễ overfit: nó học thuộc cả nhiễu. Random Forest~\cite{breiman2001random} trồng \emph{nhiều} cây khác nhau rồi cho chúng bỏ phiếu (\Cref{fig:rf}). Các cây khác nhau nhờ 2 nguồn ngẫu nhiên:
+\begin{enumerate}[nosep]
+  \item Mỗi cây học trên một mẫu \textbf{bootstrap}: lấy ngẫu nhiên có hoàn lại $N$ mẫu từ tập train.
+  \item Tại mỗi nút, cây chỉ được xét một \textbf{tập con ngẫu nhiên các đặc trưng} (tham số \texttt{max\_features}).
+\end{enumerate}
+Vì các cây ít tương quan với nhau, lỗi ngẫu nhiên của chúng triệt tiêu một phần khi lấy trung bình. Kết quả là phương sai giảm mạnh mà độ chệch gần như không tăng.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, minimum height=0.9cm, fill=#1},
+  >=Stealth, thick]
+  \node[box=gray!10, text width=2.2cm] (d) at (0,0) {Tập train\\3096 mẫu};
+  \foreach \i/\y/\lbl in {1/1.4/1, 2/0/2, 3/-1.4/600} {
+    \node[box=green!10, text width=2.4cm] (b\i) at (3.6,\y) {Bootstrap \lbl};
+    \node[box=green!25, text width=1.6cm] (t\i) at (6.6,\y) {Cây \lbl};
+    \draw[->] (d) -- (b\i); \draw[->] (b\i) -- (t\i);
+  }
+  \node at (6.6,-0.7) {$\vdots$};
+  \node[box=orange!15, text width=2.6cm] (v) at (10,0) {Trung bình\\xác suất\\$\Rightarrow$ nhãn};
+  \foreach \i in {1,2,3} \draw[->] (t\i) -- (v);
+\end{tikzpicture}
+\caption{Nguyên lý Random Forest}
+\label{fig:rf}
+\end{figure}
+
+\paragraph{Mất cân bằng lớp.} Nhóm dùng \texttt{class\_weight="balanced\_subsample"}: trọng số lớp (cùng công thức \eqref{eq:wce}) được tính lại trên mẫu bootstrap của từng cây.
+
+\paragraph{Tối ưu siêu tham số.} Nhóm thử toàn bộ 36 tổ hợp trong \Cref{tab:grid}. Mỗi tổ hợp được train trên tập train và chấm điểm bằng \textbf{macro-F1 trên tập validation}.
+
+\begin{table}[H]
+\centering
+\caption{Lưới siêu tham số của Random Forest}
+\label{tab:grid}
+\begin{tabular}{llc}
+  \toprule
+  \textbf{Siêu tham số} & \textbf{Giá trị thử} & \textbf{Tốt nhất} \\
+  \midrule
+  \texttt{n\_estimators} (số cây)              & 300, 600       & \textbf{600} \\
+  \texttt{max\_depth} (độ sâu tối đa)          & không giới hạn, 10, 20 & \textbf{20} \\
+  \texttt{min\_samples\_leaf} (số mẫu tối thiểu ở lá) & 1, 2, 4  & \textbf{2} \\
+  \texttt{max\_features} (tỉ lệ đặc trưng mỗi nút) & $\sqrt{d}$, 0.3 & \textbf{0.3} \\
+  \bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\subsection{Lựa chọn metric đánh giá}
+\label{sec:metrics}
+
+Với mỗi lớp $c$, gọi TP là số mẫu lớp $c$ đoán đúng, FP là số mẫu lớp khác bị đoán thành $c$, FN là số mẫu lớp $c$ bị đoán thành lớp khác:
+\begin{align*}
+  P_c = \text{Precision}_c &= \frac{TP}{TP+FP}, &
+  R_c = \text{Recall}_c &= \frac{TP}{TP+FN}, \\
+  F1_c &= \frac{2\, P_c R_c}{P_c+R_c}, &
+  \text{Macro-F1} &= \frac{1}{3}\sum_{c=1}^{3} F1_c
+\end{align*}
+
+\begin{table}[H]
+\centering
+\caption{Các metric nhóm sử dụng và lý do}
+\label{tab:metrics}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{3.2cm}X}
+  \toprule
+  \textbf{Metric} & \textbf{Ý nghĩa và lý do chọn} \\
+  \midrule
+  \textbf{Macro-F1} (chính) & Trung bình F1 của 3 lớp, \emph{mỗi lớp có trọng số như nhau}, nên lớp nhỏ \Enrolled{} quan trọng ngang lớp lớn \Graduate. Đây là thước đo công bằng nhất khi dữ liệu mất cân bằng. Nhóm cũng dùng nó để chọn siêu tham số. \\
+  Recall từng lớp & Recall của \Dropout{} cho biết: trong số sinh viên \emph{thật sự} bỏ học, mô hình phát hiện được bao nhiêu. Bỏ sót một sinh viên có nguy cơ thường tệ hơn báo nhầm. \\
+  Precision từng lớp & Trong số sinh viên bị mô hình cảnh báo, bao nhiêu là đúng. Precision thấp nghĩa là nhà trường tốn công hỗ trợ nhầm người. \\
+  ROC-AUC (one-vs-rest) & Đo khả năng \emph{xếp hạng} của xác suất dự đoán, không phụ thuộc ngưỡng quyết định. Hữu ích nếu sau này nhà trường muốn tự chỉnh ngưỡng cảnh báo. \\
+  Confusion matrix & Cho thấy mô hình nhầm lớp nào với lớp nào, điều mà một con số tổng hợp không thể hiện được. \\
+  Accuracy (tham khảo) & Dễ hiểu nhưng \textbf{dễ gây hiểu lầm}: mô hình ``luôn đoán \Graduate'' không học gì vẫn đạt 49.9\% accuracy, nhưng macro-F1 chỉ 0.22. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Vì sao không dùng weighted-F1 hay RMSE?} Weighted-F1 lấy trung bình F1 theo số mẫu mỗi lớp, nên bị lớp \Graduate{} chi phối, giống accuracy. RMSE là metric cho bài toán hồi quy, không dùng cho phân loại.
