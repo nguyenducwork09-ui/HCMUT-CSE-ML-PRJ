@@ -252,7 +252,7 @@ results = {}
 for name, make_opt in OPTIMIZERS.items():
     model, history, info = train(name, make_opt)
     info.update(evaluate(model, name))
-    results[name] = {"history": history, "info": info}
+    results[name] = {"history": history, "info": info, "model": model}
 
 # ======================= BẢNG SO SÁNH =======================
 print("\n================ SO SÁNH OPTIMIZER ================")
@@ -286,3 +286,43 @@ with open(f"results_mlp_{TASK}.json", "w", encoding="utf-8") as f:
                "models": {f"MLP ({n})": r["info"] for n, r in results.items()}},
               f, ensure_ascii=False, indent=2)
 print(f"Đã lưu kết quả: results_mlp_{TASK}.json")
+
+# ======================= XUẤT MÔ HÌNH RA ONNX =======================
+import os
+
+import joblib
+import onnxruntime as ort
+
+
+class WithProb(nn.Module):
+    """Bọc MLP để file ONNX trả ra XÁC SUẤT thay vì logits."""
+    def __init__(self, net):
+        super().__init__()
+        self.net = net
+
+    def forward(self, x):
+        z = self.net(x)
+        return torch.sigmoid(z) if n_classes == 2 else torch.softmax(z, dim=1)
+
+
+os.makedirs("models", exist_ok=True)
+# Bộ tiền xử lý (one-hot, log1p, chuẩn hóa) phải đi kèm: ONNX nhận đầu vào ĐÃ tiền xử lý
+joblib.dump(preprocess, "models/mlp_preprocess.joblib")
+print("\nĐã lưu bộ tiền xử lý: models/mlp_preprocess.joblib")
+
+for name, r in results.items():
+    path = f"models/mlp_{name.lower().replace('+', '_')}_{TASK}.onnx"
+    wrapped = WithProb(r["model"]).eval()
+    torch.onnx.export(
+        wrapped, (torch.from_numpy(X_test_p[:2]),), path,
+        input_names=["features"], output_names=["probabilities"],
+        dynamic_shapes={"x": {0: torch.export.Dim("batch")}},  # batch size tùy ý
+        dynamo=True, external_data=False,
+    )
+    # Kiểm tra: chạy file ONNX và so với PyTorch trên tập test
+    sess = ort.InferenceSession(path)
+    p_onnx = sess.run(None, {"features": X_test_p})[0]
+    with torch.no_grad():
+        p_torch = wrapped(torch.from_numpy(X_test_p)).numpy()
+    print(f"Đã xuất {path} ({os.path.getsize(path) / 1024:.0f} KB) | "
+          f"sai khác lớn nhất so với PyTorch: {np.abs(p_onnx - p_torch).max():.1e}")

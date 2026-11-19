@@ -140,3 +140,27 @@ with open(f"results_rf_{TASK}.json", "w", encoding="utf-8") as f:
     json.dump({"task": TASK, "class_names": class_names,
                "models": {"Random Forest": info}}, f, ensure_ascii=False, indent=2)
 print(f"Đã lưu kết quả: results_rf_{TASK}.json")
+
+# ======================= XUẤT MÔ HÌNH RA ONNX =======================
+import os
+
+import onnxruntime as ort
+from skl2onnx import convert_sklearn
+from skl2onnx.common.data_types import FloatTensorType
+
+os.makedirs("models", exist_ok=True)
+path = f"models/random_forest_{TASK}.onnx"
+onx = convert_sklearn(
+    model,
+    initial_types=[("features", FloatTensorType([None, X.shape[1]]))],  # 34 cột gốc
+    options={type(model): {"zipmap": False}},  # xác suất trả về dạng mảng, không phải dict
+)
+with open(path, "wb") as f:
+    f.write(onx.SerializeToString())
+
+# Kiểm tra: chạy file ONNX và so với scikit-learn trên tập test
+sess = ort.InferenceSession(path)
+label_onnx, prob_onnx = sess.run(None, {"features": X_test.values.astype(np.float32)})
+print(f"\nĐã xuất {path} ({os.path.getsize(path) / 1024 / 1024:.1f} MB) | "
+      f"nhãn trùng với scikit-learn: {(label_onnx == pred).mean() * 100:.2f}% | "
+      f"sai khác xác suất lớn nhất: {np.abs(prob_onnx - prob).max():.1e}")

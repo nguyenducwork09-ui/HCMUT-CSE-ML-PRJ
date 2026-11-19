@@ -9,3 +9,9 @@ pandas==2.3.3
 scikit-learn==1.7.2
 matplotlib==3.10.9
 torch==2.14.1
+
+# Xuất mô hình ra ONNX và kiểm tra lại
+onnx==1.23.2
+onnxscript==0.7.2
+skl2onnx==1.20.0
+onnxruntime==1.23.2
