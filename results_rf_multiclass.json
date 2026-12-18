@@ -1,0 +1,88 @@
+{
+  "task": "multiclass",
+  "class_names": [
+    "Dropout",
+    "Enrolled",
+    "Graduate"
+  ],
+  "models": {
+    "Random Forest": {
+      "best_params": {
+        "n_estimators": 600,
+        "max_depth": 20,
+        "min_samples_leaf": 2,
+        "max_features": 0.3
+      },
+      "best_val_macro_f1": 0.7008378038992991,
+      "train_accuracy": 0.9854651162790697,
+      "time_s": 1.9554226000000199,
+      "accuracy": 0.802710843373494,
+      "macro_f1": 0.7489348872152405,
+      "roc_auc": 0.9100331227672714,
+      "per_class_f1": {
+        "Dropout": 0.812807881773399,
+        "Enrolled": 0.5541125541125541,
+        "Graduate": 0.8798842257597684
+      },
+      "confusion_matrix": [
+        [
+          165,
+          27,
+          22
+        ],
+        [
+          21,
+          64,
+          34
+        ],
+        [
+          6,
+          21,
+          304
+        ]
+      ],
+      "top_features": [
+        [
+          "Curricular units 2nd sem (approved)",
+          0.16306126140116387
+        ],
+        [
+          "Tuition fees up to date",
+          0.043385014420527
+        ],
+        [
+          "Curricular units 1st sem (approved)",
+          0.03163362985887421
+        ],
+        [
+          "Curricular units 2nd sem (grade)",
+          0.027531896498196505
+        ],
+        [
+          "Curricular units 2nd sem (evaluations)",
+          0.020851098047461047
+        ],
+        [
+          "Age at enrollment",
+          0.018937413740897368
+        ],
+        [
+          "Unemployment rate",
+          0.011858799194765401
+        ],
+        [
+          "Curricular units 1st sem (evaluations)",
+          0.011802614173499393
+        ],
+        [
+          "GDP",
+          0.01171032285730611
+        ],
+        [
+          "Scholarship holder",
+          0.010158393115103293
+        ]
+      ]
+    }
+  }
+}

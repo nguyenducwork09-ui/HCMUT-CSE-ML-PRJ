@@ -1,0 +1,76 @@
+{
+  "task": "multiclass",
+  "class_names": [
+    "Dropout",
+    "Enrolled",
+    "Graduate"
+  ],
+  "hidden": [
+    64,
+    32
+  ],
+  "models": {
+    "MLP (AdamW)": {
+      "best_epoch": 18,
+      "best_val_loss": 0.7104646577892533,
+      "epochs_run": 33,
+      "time_s": 4.586630400001013,
+      "accuracy": 0.7740963855421686,
+      "macro_f1": 0.7410064849823681,
+      "roc_auc": 0.9054449838378652,
+      "per_class_f1": {
+        "Dropout": 0.8174807197943444,
+        "Enrolled": 0.5616438356164384,
+        "Graduate": 0.8438948995363215
+      },
+      "confusion_matrix": [
+        [
+          159,
+          38,
+          17
+        ],
+        [
+          11,
+          82,
+          26
+        ],
+        [
+          5,
+          53,
+          273
+        ]
+      ]
+    },
+    "MLP (SGD+Momentum)": {
+      "best_epoch": 33,
+      "best_val_loss": 0.7089946672140833,
+      "epochs_run": 48,
+      "time_s": 4.907009899998229,
+      "accuracy": 0.7635542168674698,
+      "macro_f1": 0.7296323114085487,
+      "roc_auc": 0.9002773628494882,
+      "per_class_f1": {
+        "Dropout": 0.7885117493472585,
+        "Enrolled": 0.5551839464882943,
+        "Graduate": 0.8452012383900929
+      },
+      "confusion_matrix": [
+        [
+          151,
+          46,
+          17
+        ],
+        [
+          11,
+          83,
+          25
+        ],
+        [
+          7,
+          51,
+          273
+        ]
+      ]
+    }
+  }
+}

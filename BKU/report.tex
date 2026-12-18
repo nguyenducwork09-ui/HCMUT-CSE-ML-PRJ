@@ -1,0 +1,120 @@
+% Biên dịch:  latexmk -pdf report.tex   (chạy trong thư mục BKU)
+\PassOptionsToPackage{vietnamese}{babel}
+\documentclass[oneside,final]{hcmut-report}
+\usepackage{codespace}
+
+\usepackage{gensymb,textcomp}
+\usepackage{array,longtable,multicol,multirow,tabularx}
+\usepackage{enumitem}
+\usepackage{caption,float}
+\usepackage[export]{adjustbox}
+\usetikzlibrary{positioning,arrows.meta,fit}
+
+% Tham chiếu chéo: \Cref{fig:x} -> "Hình 2.1" (dùng \autoref của hyperref)
+\addto\extrasvietnamese{%
+  \def\figureautorefname{Hình}%
+  \def\tableautorefname{Bảng}%
+  \def\equationautorefname{Công thức}%
+  \def\sectionautorefname{Mục}%
+  \def\subsectionautorefname{Mục}%
+}
+\addto\captionsvietnamese{\renewcommand{\refname}{Tài liệu tham khảo}}
+\newcommand{\Cref}{\autoref}
+
+% Hình lấy trực tiếp từ thư mục code (chạy lại code -> hình tự cập nhật)
+\graphicspath{{../}{../eda/}}
+
+% ======================= THÔNG TIN BÌA =======================
+\coursename{Học máy (CO3117)}
+\reporttype{Báo cáo Bài tập lớn}
+\title{Dự đoán sinh viên bỏ học\\bằng MLP và Random Forest}
+\advisor{& \textit{(Tên giảng viên)} &}
+\stuname{%
+  & \textit{Họ tên sinh viên 1} & \textit{MSSV 1} \\
+  & \textit{Họ tên sinh viên 2} & \textit{MSSV 2} \\
+  & \textit{Họ tên sinh viên 3} & \textit{MSSV 3} \\
+}
+
+% ======================= VIỆT HÓA TEMPLATE =======================
+\makeatletter
+\renewcommand{\@upperuniname}{Đại học Quốc gia Thành phố Hồ Chí Minh}
+\renewcommand{\@uniname}{Trường Đại học Bách khoa}
+\renewcommand{\@deptname}{Khoa Khoa học và Kỹ thuật Máy tính}
+\renewcommand{\@reportplace}{TP. Hồ Chí Minh}
+\renewcommand{\@reporttime}{Tháng \the\month/\the\year}
+\renewcommand{\coverpage}{
+  \pagestyle{empty}
+  \vspace*{-3\baselineskip}
+  \begin{center}
+    \MakeUppercase{\@upperuniname}
+
+    \MakeUppercase{\@uniname}
+
+    \MakeUppercase{\@deptname}
+    \vfill
+    \includegraphics[scale=0.4]{graphics/hcmut.png}
+    \vfill
+    \bfseries
+    \begin{tabular}{c}
+      \Large\@coursename                                 \\
+      {}                                                 \\
+      \midrule                                           \\
+      {}                                                 \\
+      \Large\@reporttype                                 \\
+      {}                                                 \\
+      \Huge\parbox[c]{0.85\linewidth}{\centering \@title} \\
+      {}                                                 \\
+      \bottomrule
+    \end{tabular}
+    \vfill
+    \mdseries
+    \begin{tabular}{rll}
+      Giảng viên hướng dẫn: \@advisor \\
+      Sinh viên thực hiện: \@stuname \\
+    \end{tabular}
+    \vfill
+    \MakeUppercase{\@reportplace, \@reporttime}
+  \end{center}
+  \clearpage
+  \pagestyle{fancy}
+}
+\makeatother
+\AtBeginDocument{\selectlanguage{vietnamese}}
+
+% Lệnh viết tắt
+\newcommand{\Dropout}{\textsf{Dropout}}
+\newcommand{\Enrolled}{\textsf{Enrolled}}
+\newcommand{\Graduate}{\textsf{Graduate}}
+
+\begin{document}
+\coverpage%
+
+\section*{Danh sách thành viên và phân công}
+\begin{center}
+  \begin{tabular}{clcp{6cm}c}
+    \toprule
+    \textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Công việc} & \textbf{Đóng góp} \\
+    \midrule
+    1 & \textit{Họ tên 1} & \textit{xxxxxxx} & \textit{...} & \textit{...\%} \\
+    2 & \textit{Họ tên 2} & \textit{xxxxxxx} & \textit{...} & \textit{...\%} \\
+    3 & \textit{Họ tên 3} & \textit{xxxxxxx} & \textit{...} & \textit{...\%} \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+\clearpage
+
+\tableofcontents
+\clearpage
+
+\input{chapters/1-gioi-thieu}
+\input{chapters/2-du-lieu}
+\input{chapters/3-phuong-phap}
+\input{chapters/4-ket-qua}
+\input{chapters/5-thao-luan}
+\input{chapters/6-ket-luan}
+
+\clearpage
+\bibliographystyle{plain}
+{\small\bibliography{refs/refs}}
+
+\end{document}

@@ -1,0 +1,46 @@
+\section{Thảo luận}
+\label{sec:discussion}
+
+\subsection{Random Forest tốt hơn, nhưng không nhiều}
+Random Forest có accuracy cao hơn MLP 2.9 điểm phần trăm. Tuy nhiên macro-F1 và ROC-AUC chỉ chênh khoảng 0.005--0.008. Với 664 mẫu test và chỉ một lần chia dữ liệu, nhóm thấy chênh lệch này \textbf{chưa đủ để khẳng định} mô hình nào tốt hơn hẳn. Có thể kết luận an toàn hơn là: hai mô hình \emph{ngang nhau} về macro-F1, còn Random Forest tốt hơn về accuracy.
+
+Kết quả này cũng khớp với nhận xét của~\cite{grinsztajn2022why}: trên dữ liệu dạng bảng cỡ vừa và nhỏ, các mô hình dựa trên cây thường bằng hoặc tốt hơn mạng nơ-ron.
+
+\subsection{Hai mô hình ``chọn'' cách đánh đổi khác nhau}
+Chênh lệch accuracy chủ yếu đến từ lớp \Enrolled{} (\Cref{tab:pr}, \Cref{fig:compare}):
+\begin{itemize}[nosep]
+  \item \textbf{MLP đoán \Enrolled{} nhiều tay}: recall \Enrolled{} đạt 0.69, nhưng có 53 sinh viên \Graduate{} bị đoán nhầm thành \Enrolled.
+  \item \textbf{RF dè dặt hơn}: recall \Enrolled{} chỉ 0.54, nhưng chỉ có 21 sinh viên \Graduate{} bị nhầm. Nhờ vậy RF có F1 \Graduate{} cao hơn hẳn (0.880 so với 0.844).
+\end{itemize}
+Nhóm cho rằng nguyên nhân nằm ở cách hai mô hình dùng trọng số lớp. Ở MLP, trọng số nhân trực tiếp vào gradient (\Cref{eq:wce}), nên mô hình bị đẩy mạnh về phía lớp nhỏ. Ở RF, trọng số chỉ ảnh hưởng tới tiêu chí chọn điểm chia ở mỗi nút, nên tác động yếu hơn.
+
+Riêng với lớp \Dropout, lớp quan trọng nhất trong thực tế, \textbf{RF bắt được nhiều hơn} (165 so với 159 trên 214 sinh viên). Đổi lại, cảnh báo của MLP chính xác hơn (precision 0.91 so với 0.86).
+
+\subsection{Vì sao lớp \Enrolled{} khó?}
+Cả hai mô hình đều chỉ đạt F1 khoảng 0.55 với lớp này. Theo nhóm, đây là \textbf{giới hạn của dữ liệu} chứ không phải của mô hình. \Enrolled{} không phải một ``kết cục'' thật: những sinh viên này sau đó vẫn có thể tốt nghiệp hoặc bỏ học. Vì vậy đặc trưng của họ nằm lẫn giữa hai lớp kia (\Cref{fig:box}). Ngược lại, \Dropout{} và \Graduate{} rất ít khi bị nhầm với nhau: chỉ 5--22 trường hợp.
+
+\subsection{So sánh tổng quát hai mô hình}
+\begin{table}[H]
+\centering
+\caption{MLP và Random Forest ngoài con số}
+\label{tab:proscons}
+\begin{tabularx}{\linewidth}{lXX}
+  \toprule
+  & \textbf{MLP} & \textbf{Random Forest} \\
+  \midrule
+  Tiền xử lý & Bắt buộc (one-hot, chuẩn hóa) & Không cần \\
+  Số siêu tham số & Nhiều (kiến trúc, learning rate, optimizer, dropout, ...) & Ít (số cây, độ sâu, \texttt{max\_features}) \\
+  Chống overfit & Cần nhiều kỹ thuật kết hợp & Có sẵn nhờ cơ chế lấy trung bình \\
+  Giải thích kết quả & Khó (hộp đen) & Dễ hơn (có độ quan trọng đặc trưng) \\
+  Thời gian train & $\sim$5 giây & $\sim$1 giây \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Hạn chế}
+\begin{itemize}[nosep]
+  \item \textbf{Chỉ chia dữ liệu một lần với một seed}, nên chưa có độ lệch chuẩn để biết kết quả ổn định đến đâu.
+  \item \textbf{So sánh chưa hoàn toàn công bằng}: RF được tìm siêu tham số qua 36 tổ hợp, còn MLP chỉ dùng cấu hình nhóm tự chọn.
+  \item Mô hình dùng kết quả HK1 và HK2, nên \textbf{chưa phải cảnh báo ngay lúc nhập học}.
+  \item Dữ liệu đến từ một trường ở Bồ Đào Nha, nên chưa chắc áp dụng được ngay cho trường ở Việt Nam.
+\end{itemize}

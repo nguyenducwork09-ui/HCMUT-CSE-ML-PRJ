@@ -1,0 +1,19 @@
+\section{Kết luận và hướng phát triển}
+
+\subsection{Kết luận}
+\begin{itemize}[nosep]
+  \item Nhóm đã xây dựng đầy đủ quy trình học máy: phân tích dữ liệu, tiền xử lý, huấn luyện 2 mô hình (MLP và Random Forest), tối ưu siêu tham số và đánh giá bằng nhiều metric.
+  \item Cả hai mô hình đều vượt xa baseline (macro-F1 khoảng 0.74--0.75 so với 0.22). \textbf{Random Forest} cho kết quả tổng thể tốt nhất (accuracy 0.803, macro-F1 0.749, ROC-AUC 0.910) và dễ xây dựng hơn.
+  \item Với MLP, \textbf{AdamW hội tụ nhanh gần gấp đôi SGD + Momentum} (epoch tốt nhất 18 so với 33), và cuối cùng đạt kết quả tương đương.
+  \item Các yếu tố liên quan nhiều nhất đến việc bỏ học là \textbf{kết quả học tập năm nhất} và \textbf{tình hình tài chính} (đóng học phí, nợ, học bổng).
+  \item Lớp \Enrolled{} vẫn là thách thức lớn nhất do bản chất mơ hồ của nhãn.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+\begin{itemize}[nosep]
+  \item Dùng \textbf{stratified 5-fold cross-validation} để có kết quả trung bình $\pm$ độ lệch chuẩn.
+  \item Tìm siêu tham số cho MLP ở mức tương đương RF để so sánh công bằng hơn.
+  \item Thử thêm Gradient Boosting (XGBoost, LightGBM) và Logistic Regression.
+  \item Thử \textbf{feature selection}: bỏ các đặc trưng có mutual information gần 0, hoặc bỏ nhóm đặc trưng HK1 vì trùng lặp với HK2.
+  \item Xây mô hình chỉ dùng thông tin lúc nhập học, để cảnh báo sớm hơn.
+\end{itemize}

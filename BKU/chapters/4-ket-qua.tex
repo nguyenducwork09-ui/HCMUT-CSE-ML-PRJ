@@ -1,0 +1,98 @@
+\section{Thực nghiệm và kết quả}
+
+\subsection{Thiết lập}
+\begin{itemize}[nosep]
+  \item Python 3.10, PyTorch~\cite{paszke2019pytorch} 2.14 cho MLP, scikit-learn~\cite{pedregosa2011scikit} 1.7 cho Random Forest và tiền xử lý.
+  \item Chạy trên CPU. Toàn bộ thực nghiệm mất khoảng 1 phút.
+  \item Seed cố định bằng 42, nên chạy lại sẽ cho đúng các con số trong báo cáo.
+\end{itemize}
+
+\subsection{MLP: AdamW và SGD + Momentum}
+
+\begin{table}[H]
+\centering
+\caption{So sánh hai optimizer của MLP}
+\label{tab:optim}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+  \toprule
+  \textbf{Optimizer} & \textbf{Best epoch} & \textbf{Số epoch} & \textbf{Val loss} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{ROC-AUC} \\
+  \midrule
+  AdamW          & \textbf{18} & 33 & 0.7105 & \textbf{0.774} & \textbf{0.741} & \textbf{0.905} \\
+  SGD + Momentum & 33 & 48 & \textbf{0.7090} & 0.764 & 0.730 & 0.900 \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{optimizer_comparison_multiclass.png}
+  \caption{Quá trình hội tụ của hai optimizer (vạch chấm là epoch tốt nhất)}
+  \label{fig:optim}
+\end{figure}
+
+\textbf{Nhận xét:}
+\begin{itemize}[nosep]
+  \item \textbf{AdamW hội tụ nhanh hơn rõ rệt.} Val loss của AdamW xuống khoảng 0.715 ở epoch 20, còn SGD + Momentum phải đến khoảng epoch 30 mới đạt mức này. Epoch tốt nhất của AdamW là 18, của SGD là 33. Lý do là AdamW tự điều chỉnh learning rate cho từng trọng số.
+  \item \textbf{Điểm đến gần như giống nhau}: val loss tốt nhất 0.7105 so với 0.7090. Nghĩa là cả hai đi tới cùng một vùng nghiệm, chỉ khác nhau về tốc độ.
+  \item AdamW nhỉnh hơn một chút trên tập test, nên nhóm chọn \textbf{MLP (AdamW)} làm đại diện MLP để so sánh với Random Forest.
+\end{itemize}
+
+\subsection{Random Forest}
+Bộ siêu tham số tốt nhất (\Cref{tab:grid}) đạt macro-F1 0.701 trên tập validation. Accuracy trên tập train là 98.6\%, còn trên validation là 76.4\%. Khoảng cách lớn này là đặc điểm bình thường của Random Forest: từng cây học thuộc dữ liệu, còn việc lấy trung bình nhiều cây mới tạo ra khả năng tổng quát.
+
+\paragraph{Đặc trưng quan trọng.} Nhóm dùng \emph{permutation importance}: xáo trộn ngẫu nhiên giá trị một cột trên tập validation, rồi đo macro-F1 giảm bao nhiêu. Cột càng quan trọng thì xáo trộn càng làm mô hình kém đi.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{rf_feature_importance_multiclass.png}
+  \caption{Top 15 đặc trưng quan trọng nhất theo Random Forest}
+  \label{fig:importance}
+\end{figure}
+
+\textbf{Số môn qua ở HK2} quan trọng vượt trội (làm macro-F1 giảm 0.163), tiếp theo là \textbf{đóng học phí đúng hạn} (0.043). Kết quả này khớp với phân tích dữ liệu ở Mục~2: yếu tố học tập và tài chính quan trọng nhất, còn thông tin gia đình đóng góp rất ít.
+
+\subsection{So sánh tổng hợp}
+
+\begin{table}[H]
+\centering
+\caption{Kết quả trên tập test (664 sinh viên)}
+\label{tab:final}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+  \toprule
+  \textbf{Mô hình} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{ROC-AUC} & \textbf{F1 Dropout} & \textbf{F1 Enrolled} & \textbf{F1 Graduate} \\
+  \midrule
+  Baseline (luôn đoán \Graduate) & 0.499 & 0.222 & 0.500 & 0.000 & 0.000 & 0.665 \\
+  MLP (AdamW)            & 0.774 & 0.741 & 0.905 & \textbf{0.818} & \textbf{0.562} & 0.844 \\
+  MLP (SGD + Momentum)   & 0.764 & 0.730 & 0.900 & 0.789 & 0.555 & 0.845 \\
+  \textbf{Random Forest} & \textbf{0.803} & \textbf{0.749} & \textbf{0.910} & 0.813 & 0.554 & \textbf{0.880} \\
+  \bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{model_comparison_multiclass.png}
+  \caption{Chỉ số trên tập test và confusion matrix (hàng: nhãn thật, cột: nhãn dự đoán)}
+  \label{fig:compare}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Precision và Recall từng lớp: MLP (AdamW) và Random Forest}
+\label{tab:pr}
+\begin{tabular}{lcccc}
+  \toprule
+  & \multicolumn{2}{c}{\textbf{MLP (AdamW)}} & \multicolumn{2}{c}{\textbf{Random Forest}} \\
+  \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+  \textbf{Lớp} & Precision & Recall & Precision & Recall \\
+  \midrule
+  \Dropout   & \textbf{0.909} & 0.743 & 0.859 & \textbf{0.771} \\
+  \Enrolled  & 0.474 & \textbf{0.689} & \textbf{0.571} & 0.538 \\
+  \Graduate  & \textbf{0.864} & 0.825 & 0.844 & \textbf{0.918} \\
+  \bottomrule
+\end{tabular}
+\end{table}
